@@ -898,7 +898,21 @@ async function playSegment(
     throw err;
   }
 
-  await reportStopped(serverUrl, ctx, seg, startSeconds + watchSeconds);
+  try {
+    await reportStopped(serverUrl, ctx, seg, startSeconds + watchSeconds);
+  } catch (err: any) {
+    // Playback itself already completed for the full configured duration; retry
+    // the final Stopped report once, then warn rather than failing the whole run.
+    try {
+      await sleep(1000, ctx.signal);
+      await reportStopped(serverUrl, ctx, seg, startSeconds + watchSeconds);
+    } catch (retryErr: any) {
+      console.warn(
+        '[embywatch] Stopped report failed after playback completed; continuing:',
+        retryErr?.message ?? err?.message ?? retryErr,
+      );
+    }
+  }
 
   // A resolved stream that yielded nothing means every ranged read failed.
   if (ctx.realWatch && !note && streamedBytes === 0) note = 'stream-failed';

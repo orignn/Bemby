@@ -288,4 +288,34 @@ describe('embywatch enhancements', () => {
     ]);
     expect(authHeader).toContain('Device="Yamby"');
   });
+
+  it('retries and tolerates a timed-out final Stopped report after playback completes', async () => {
+    let stopCalls = 0;
+    mockUndiciFetch.mockImplementation(async (url: string) => {
+      if (url.includes('/Users/AuthenticateByName')) {
+        return jsonRes({ AccessToken: 'tok', User: { Id: 'u1', Name: 'Alice' } });
+      }
+      if (url.includes('/Users/u1/Items?')) {
+        return jsonRes({
+          Items: [{ Id: 'm1', Name: 'Long Movie', Type: 'Movie', RunTimeTicks: 3600 * 10_000_000, MediaSources: [{ Id: 'ms1' }] }],
+        });
+      }
+      if (url.includes('/Sessions/Playing/Stopped')) {
+        stopCalls++;
+        throw new Error('The operation was aborted due to timeout');
+      }
+      return jsonRes({});
+    });
+
+    const log = await runEmbywatch('https://emby.example.com', {
+      username: 'alice',
+      password: 'pw',
+      playDuration: 1,
+      verifyPlayable: false,
+    });
+
+    expect(stopCalls).toBe(2);
+    expect(log.watchedSeconds).toBe(1);
+    expect(log.markedWatched).toBe(true);
+  });
 });

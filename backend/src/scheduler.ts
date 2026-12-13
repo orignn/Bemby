@@ -109,6 +109,7 @@ export function getMaxRunMinutes(): number {
 type Waiter = {
   jobId: number;
   jobName: string;
+  jobType: Job["jobType"];
   since: number;
   resolve: () => void;
   reject: (error: Error) => void;
@@ -127,10 +128,23 @@ type RunningRun = {
 };
 const runningRuns = new Map<number, RunningRun>();
 
+// Keep Emby watch jobs serialised (at most 1 at a time) so two long playback
+// sessions do not contend on the same relay/CDN or hit single-stream limits,
+// while still allowing a check-in job to run alongside an active watch.
+const MAX_CONCURRENT_EMBYWATCH = 1;
+let runningEmbywatch = 0;
+
+function canAcquireSlot(jobType: Job["jobType"]): boolean {
+  if (runningJobs >= MAX_CONCURRENT_JOBS) return false;
+  if (jobType === "embywatch" && runningEmbywatch >= MAX_CONCURRENT_EMBYWATCH) return false;
+  return true;
+}
+
 async function acquireRunSlot(job: Job, signal?: AbortSignal): Promise<void> {
   if (signal?.aborted) throw new Error("Job cancelled");
-  if (runningJobs < MAX_CONCURRENT_JOBS) {
+  if (canAcquireSlot(job.jobType)) {
     runningJobs++;
+    if (job.jobType === "embywatch") runningEmbywatch++;
     return;
   }
 
@@ -138,6 +152,7 @@ async function acquireRunSlot(job: Job, signal?: AbortSignal): Promise<void> {
     const waiter: Waiter = {
       jobId: job.id,
       jobName: job.name,
+      jobType: job.jobType,
       since: Date.now(),
       resolve: () => {
         if (waiter.warnTimer) clearTimeout(waiter.warnTimer);
@@ -179,10 +194,18 @@ async function acquireRunSlot(job: Job, signal?: AbortSignal): Promise<void> {
   });
 }
 
-function releaseRunSlot(): void {
-  const next = waitingJobs.shift();
-  if (next) next.resolve();
-  else runningJobs--;
+function releaseRunSlot(jobType: Job["jobType"]): void {
+  runningJobs = Math.max(0, runningJobs - 1);
+  if (jobType === "embywatch") {
+    runningEmbywatch = Math.max(0, runningEmbywatch - 1);
+  }
+  const idx = waitingJobs.findIndex((w) => canAcquireSlot(w.jobType));
+  if (idx !== -1) {
+    const [next] = waitingJobs.splice(idx, 1);
+    runningJobs++;
+    if (next.jobType === "embywatch") runningEmbywatch++;
+    next.resolve();
+  }
 }
 
 /** Slot occupancy, so a stalled queue can be told apart from an idle one. */
@@ -498,7 +521,7 @@ export async function executeJob(
   const releaseSlotOnce = () => {
     if (slotReleased) return;
     slotReleased = true;
-    releaseRunSlot();
+    releaseRunSlot(job.jobType);
   };
 
   const detailLogs: JobDetailLog[] = [];
