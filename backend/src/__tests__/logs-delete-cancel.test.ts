@@ -131,6 +131,24 @@ describe("DELETE /logs/:id and DELETE /logs/retired", () => {
     const remaining = testDb.prepare("SELECT id FROM job_logs ORDER BY id").all() as Array<{ id: number }>;
     expect(remaining.map((r) => r.id)).toEqual([keepActive, keepRunning]);
   });
+
+  it("GET /logs with showRetired=1 returns only retired logs", () => {
+    insertLog("success", 0);
+    const retiredId = insertLog("failed", 1);
+
+    const activeRes = makeRes();
+    routeHandler("get", "/")({ query: { page: "1", pageSize: "50", showRetired: "0" } }, activeRes);
+    expect(activeRes.statusCode).toBe(200);
+    expect(activeRes.body.items).toHaveLength(1);
+    expect(activeRes.body.items[0].retired).toBe(false);
+
+    const retiredRes = makeRes();
+    routeHandler("get", "/")({ query: { page: "1", pageSize: "50", showRetired: "1" } }, retiredRes);
+    expect(retiredRes.statusCode).toBe(200);
+    expect(retiredRes.body.items).toHaveLength(1);
+    expect(retiredRes.body.items[0].id).toBe(retiredId);
+    expect(retiredRes.body.items[0].retired).toBe(true);
+  });
 });
 
 describe("POST /logs/:id/cancel force-stop and grace fallback", () => {

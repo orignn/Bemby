@@ -78,7 +78,11 @@ router.get('/', (req, res) => {
     baseConditions.push('l.job_id = ?');
     baseParams.push(parsedJobId);
   }
-  if (showRetired !== '1') { baseConditions.push('l.retired = 0'); }
+  if (showRetired === '1') {
+    baseConditions.push('l.retired = 1');
+  } else {
+    baseConditions.push('l.retired = 0');
+  }
   if (jobType) {
     baseConditions.push('j.job_type = ?');
     baseParams.push(jobType);
