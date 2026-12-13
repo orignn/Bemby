@@ -200,7 +200,31 @@
                 </div>
               </td>
               <td>
-                {{ a.phoneNumber }}
+                <div class="phone-mask-row">
+                  <span>{{
+                    revealedPhoneIds.has(a.id)
+                      ? a.phoneNumber
+                      : maskPhone(a.phoneNumber)
+                  }}</span>
+                  <button
+                    type="button"
+                    class="phone-eye-btn"
+                    :title="
+                      revealedPhoneIds.has(a.id)
+                        ? (locale === 'zh' ? '隐藏手机号' : 'Hide phone')
+                        : (locale === 'zh' ? '显示手机号' : 'Show phone')
+                    "
+                    @click.stop="toggleRevealPhone(a.id)"
+                  >
+                    <i
+                      :class="
+                        revealedPhoneIds.has(a.id)
+                          ? 'fa-regular fa-eye-slash'
+                          : 'fa-regular fa-eye'
+                      "
+                    ></i>
+                  </button>
+                </div>
                 <div
                   v-if="phoneCountry(a.phoneNumber)"
                   class="phone-country"
@@ -614,11 +638,33 @@
           </div>
           <div class="form-group">
             <label class="form-label">{{ t("accounts.labelPhone") }}</label>
-            <input
-              v-model.trim="form.phoneNumber"
-              class="form-input"
-              placeholder="+61412345678"
-            />
+            <div class="phone-input-wrap">
+              <input
+                v-model.trim="form.phoneNumber"
+                :type="showFormPhone ? 'text' : 'password'"
+                class="form-input"
+                autocomplete="off"
+                placeholder="+61412345678"
+              />
+              <button
+                type="button"
+                class="btn btn-ghost btn-sm phone-input-toggle"
+                :title="
+                  showFormPhone
+                    ? (locale === 'zh' ? '隐藏手机号' : 'Hide phone')
+                    : (locale === 'zh' ? '显示手机号' : 'Show phone')
+                "
+                @click="showFormPhone = !showFormPhone"
+              >
+                <i
+                  :class="
+                    showFormPhone
+                      ? 'fa-regular fa-eye-slash'
+                      : 'fa-regular fa-eye'
+                  "
+                ></i>
+              </button>
+            </div>
           </div>
           <div class="form-group" style="max-width: 140px">
             <label class="form-label">
@@ -797,7 +843,7 @@
             </div>
             <div v-if="statusResult.phone" class="status-row">
               <span class="status-label">{{ t("accounts.statusPhone") }}</span>
-              <span>+{{ statusResult.phone }}</span>
+              <span>{{ maskPhone("+" + statusResult.phone) }}</span>
             </div>
             <div
               v-if="statusResult.restrictions.length"
@@ -2064,7 +2110,7 @@
           <template v-else>
             <p style="color: #666; margin-bottom: 16px; font-size: 13px">
               {{ t("accounts.authHint") }}
-              <strong>{{ authTarget?.phoneNumber }}</strong>
+              <strong>{{ maskPhone(authTarget?.phoneNumber) }}</strong>
               <br />
               {{ t("accounts.authCodeDeliveryHint") }}
             </p>
@@ -2458,6 +2504,25 @@ const deviceModelPreview = computed(() => {
 
 // ── Form state ────────────────────────────────────────────────────────────────
 const showForm = ref(false);
+const showFormPhone = ref(true);
+const revealedPhoneIds = ref(new Set<number>());
+
+function maskPhone(phone: string | null | undefined): string {
+  if (!phone) return "";
+  const raw = phone.trim();
+  if (raw.length <= 6) {
+    return raw.length <= 2 ? "**" : `${raw[0]}****${raw[raw.length - 1]}`;
+  }
+  const keepHead = raw.startsWith("+") ? Math.min(5, raw.length - 5) : Math.min(3, raw.length - 5);
+  return `${raw.slice(0, keepHead)}****${raw.slice(-4)}`;
+}
+
+function toggleRevealPhone(id: number) {
+  const next = new Set(revealedPhoneIds.value);
+  if (next.has(id)) next.delete(id);
+  else next.add(id);
+  revealedPhoneIds.value = next;
+}
 const editTarget = ref<Account | null>(null);
 const form = reactive({
   name: "",
@@ -3849,6 +3914,7 @@ function openAdd() {
     notes: "",
   });
   formError.value = "";
+  showFormPhone.value = true;
   showForm.value = true;
 }
 
@@ -3864,6 +3930,7 @@ function openEdit(a: Account) {
     notes: a.notes ?? "",
   });
   formError.value = "";
+  showFormPhone.value = false;
   showForm.value = true;
 }
 
@@ -4186,6 +4253,43 @@ async function verify2fa() {
 </script>
 
 <style scoped>
+.phone-mask-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.phone-eye-btn {
+  border: none;
+  background: transparent;
+  color: #9ca3af;
+  cursor: pointer;
+  padding: 2px 4px;
+  font-size: 12px;
+  line-height: 1;
+  border-radius: 4px;
+}
+
+.phone-eye-btn:hover {
+  color: #374151;
+  background: rgba(0, 0, 0, 0.05);
+}
+
+.phone-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.phone-input-wrap .form-input {
+  flex: 1;
+}
+
+.phone-input-toggle {
+  flex-shrink: 0;
+  color: #6b7280;
+}
+
 .auth-qr-code {
   display: flex;
   justify-content: center;
