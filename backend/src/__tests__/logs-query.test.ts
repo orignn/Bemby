@@ -12,6 +12,12 @@ vi.mock("../jobs/cancellation", () => ({
   cancelJob: vi.fn(),
   isJobRunning: vi.fn().mockReturnValue(false),
   getLiveDetail: vi.fn().mockReturnValue(null),
+  unregisterJob: vi.fn(),
+  clearLiveDetail: vi.fn(),
+}));
+vi.mock("../scheduler", () => ({
+  forceStopRun: vi.fn().mockReturnValue(false),
+  scheduleGraceForceStop: vi.fn().mockReturnValue(false),
 }));
 
 import { describe, it, expect, vi, beforeAll } from "vitest";

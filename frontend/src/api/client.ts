@@ -1132,10 +1132,16 @@ export const logsApi = {
       })
       .then((r) => r.data),
   getOne: (id: number) => api.get<Log>(`/logs/${id}`).then((r) => r.data),
-  cancel: (id: number) =>
-    api.post<{ message: string }>(`/logs/${id}/cancel`).then((r) => r.data),
+  cancel: (id: number, opts?: { force?: boolean }) =>
+    api
+      .post<{ message: string; status?: string }>(`/logs/${id}/cancel`, opts?.force ? { force: true } : undefined)
+      .then((r) => r.data),
   retire: (id: number) =>
     api.patch<{ retired: boolean }>(`/logs/${id}/retire`).then((r) => r.data),
+  remove: (id: number) =>
+    api.delete<{ deleted: boolean }>(`/logs/${id}`).then((r) => r.data),
+  clearRetired: () =>
+    api.delete<{ deleted: number }>(`/logs/retired`).then((r) => r.data),
 };
 
 // ── Status ────────────────────────────────────────────────────────────────────

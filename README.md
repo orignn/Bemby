@@ -6,9 +6,6 @@
 
 > **Attribution / 来源声明**：本仓库是基于原开源项目 [liveinaus/Bemby](https://github.com/liveinaus/Bemby)（v1.0.0，原 [LICENSE](./LICENSE)）的二次修改与持续维护版本。
 
-[![更新日志](https://img.shields.io/badge/%E6%9B%B4%E6%96%B0%E6%97%A5%E5%BF%97-%E6%9F%A5%E7%9C%8B-blue)](./CHANGELOG.md)
-[![Telegram](https://img.shields.io/badge/Telegram-%E4%BA%A4%E6%B5%81%E7%BE%A4-2CA5E0?logo=telegram&logoColor=white)](https://t.me/cool_bemby)
-
 [English](#english) | **简体中文**
 
 > 如果 Bemby 为你节省了时间，欢迎在 GitHub 上给它点个 Star，帮助更多人发现这个项目。
@@ -53,20 +50,18 @@ Bemby可签到市面上所有的服（需要正确配置）。无论是TG内，�
 
 ## 功能特性
 
-- **多账号** — 管理多个 Telegram 账号，每个账号通过 MTProto 独立认证；支持拖拽排序；会话失效时自动标记并显示重新认证按钮；代理徽章直接显示在账号行；账号列表新增 TG 账号列，显示 Telegram 显示名称和用户名（存储于数据库，首次访问自动获取，可手动刷新）；手机号下方自动显示根据号码解析出的国旗与国家名称；可切换显示"额外信息"列（登录邮箱、受限状态、通行密钥标记）；表格中可按住 Shift 点击选中连续区间；名称、手机号、状态、添加时间列支持点击排序（升序 → 降序 → 恢复手动顺序，排序状态跨刷新保留，排序或搜索时停用拖拽）；添加/编辑账号表单校验名称、手机号及（无全局默认凭据时的）API ID/Hash
-- **Telegram 账户安全管理** — 在账户编辑面板的"高级"选项卡中管理 2FA 密码（设置/修改/移除）、活跃会话（查看设备信息、单独终止或一键终止所有其他设备）、恢复邮箱（查看、设置、更改或移除；含完整的邮件确认流程）、以及通行密钥（查看、添加、移除已注册的 Passkeys；添加后可"使用通行密钥登录"，仅需再输入 2FA 密码，另可"验证"通行密钥是否仍被 Telegram 接受，实验性功能）
-- **更新 Telegram 个人资料** — 在"个人资料"选项卡中直接修改该账户的名字、姓氏和简介
-- **账户备注** — 可为每个账户添加自由文本备注；表格中备注列可切换显示；支持批量设置备注
-- **批量账户管理** — 账户批量操作统一收纳至"批量操作"菜单，各顺序操作共用"每个账户之间的间隔（秒）"以避免 Telegram 限流：**批量重命名**（`{index}` 递增序号、可补零、实时预览）、**批量获取属性**（刷新 TG 信息与附加属性）、**批量修改登录邮箱**（`+` 标签模板 + 变量，经 Gmail IMAP 读取确认码，应用专用密码仅用于本次运行、绝不存储）、**批量修改凭据**（设置/轮换 2FA 密码，可选移除其他设备/其他通行密钥、按模板追加备注）、**批量添加通行密钥**、**批量修改资料**（批量设置名字/姓氏/简介，每行一个账户、字段用 Tab 分隔，可从表格粘贴、一键生成随机名字，或按要求交给 AI 生成——一次请求覆盖全部账户、可只生成名字，结果自动清理为可用格式；后台批量执行、失败自动重试）；开启环境变量 `BULK_ACCOUNT_MANAGEMENT=1` 后还提供 **批量添加账户**（每行 `手机号----API网址`，自动创建并逐个从各 API 网页读取验证码/2FA 完成认证，支持名称编号方案、候选设备/代理/API 凭据随机选取、自定义提取正则）与 **批量清理**
+- **多账号** — 管理多个 Telegram 账号，每个账号通过 MTProto 独立认证，支持**扫码登录**、手机号验证码与 Passkey 登录；支持拖拽排序；会话失效时自动标记并显示重新认证按钮；代理徽章直接显示在账号行；账号列表显示 Telegram 显示名称和用户名；手机号下方自动显示国旗与国家名称；可切换显示"额外信息"列；表格支持 Shift 连续多选与列排序；编辑弹窗精简为基本信息管理
+- **账户备注** — 可为每个账户添加自由文本备注，支持批量设置备注
+- **批量账户管理** — 多选后收纳于"批量操作"菜单，支持批量检测受限、批量获取属性、批量重命名、批量设置备注与批量导出；开启环境变量 `BULK_ACCOUNT_MANAGEMENT=1` 后还提供批量添加账户等进阶批量操作
 - **账户备份加密** — 导出会话文件时可设置自定义密码保护；导入时自动识别加密状态并提示输入密码；"强制重新认证"选项可在导入时清除令牌，避免 Telegram 因同一令牌多设备使用而撤销会话
-- **内置 Telegram 消息客户端** — 独立页面视图，直接在 Bemby 中与联系人、群组和频道聊天；支持表情回应、引用回复、内联图片查看、发送图片与文件、频道帖子评论线程、机器人命令自动补全、自动标记已读、贴纸显示、右键菜单静音（8小时/1周/永久）和取消静音、加入文件夹、编辑联系人姓名、简介链接化、小程序显示模式切换（应用内/浏览器）；拉黑/取消拉黑、举报（附原因与备注，举报用户/机器人时同步拉黑并删除聊天）、删除聊天/消息（可选"为对方也删除"）、编辑自己发送的消息、转发消息、多选批量转发/删除、双向输入中提示；群组/频道搜索兼顾本地标题匹配与全局搜索，结果更全面；移动端聊天头部按钮合并为 ⋯ 菜单，新增"跳转到最新消息"悬浮按钮；账号级"清除缓存"与"清理账号"（退出全部群组/删除全部私聊/移除全部联系人及文件夹，需二次确认）；打开非 Telegram 链接时可选择在 Bemby 内嵌或浏览器打开，内嵌前自动探测目标站点是否允许被嵌入，不允许时经内置代理加载并提示
+- **内置 Telegram 消息客户端** — 独立页面视图，直接在 Bemby 中与联系人、群组和频道聊天；支持表情回应、引用回复、内联图片查看、发送图片与文件、频道帖子评论线程、机器人命令自动补全、自动标记已读、贴纸显示、静音/取消静音、加入文件夹、编辑联系人姓名、小程序显示模式切换（应用内/浏览器）、拉黑/举报/删除聊天与消息、编辑/转发/多选批量转发或删除、群组/频道本地与全局搜索、以及账号级"清除缓存"（已移除高危"清理账号"入口）
 - **四种任务类型**
   - **签到** — 在随机的每日时间向 Telegram 机器人发送可配置命令并点击回复按钮
-  - **Emby 观看** — 在 Emby 服务器上模拟播放会话，从随机进度位置开始，定期上报播放进度，结束后可标记为已看；上报前可校验媒体文件是否可播放（磁盘在线），避免文件离线时上报虚假观看；可开启**真实观看**以真实播放速率直连拉取实际媒体字节（产生真实串流流量，注意消耗下行流量）；可开启**顺序播放**从上次离开处续播（无则播下一集，仍无则随机），看完一集自动接着下一集，仅在看完整集时才标记已看；可**限定媒体库**（填写库名或从 1 开始的序号，匹配不到或库内无可播内容时回退到整个服务器）；User Agent 可从内置预设（SenPlayer、Yamby、Hills、Lenna、VidHub）中选择，也可在设置中自定义；可关联可选的 Telegram 账号用于发送通知
+  - **Emby 观看** — 在 Emby 服务器上模拟播放会话，支持设置**最小 / 最大播放时长区间**（在区间内随机），从随机进度位置开始定期上报播放进度，结束后可标记为已看；同时间仅串行运行 1 个观看任务，避免多任务争抢中转/CDN；完整播完后收尾停止上报支持超时重试容错；支持校验媒体文件在线、**真实观看**、**顺序播放**、**限定媒体库**与每任务独立代理；User Agent 内置 SenPlayer、Yamby、Hills、Hills (Windows)、AI Player (Windows)、Lenna、VidHub 预设，并可在设置中自定义
   - **自定义** — 通过可配置的多步骤流程操作任意 Telegram 机器人，每步可触发命令、等待消息、点击按钮（支持 `{aiBtn}` AI 自动识别）、加入群组 / 订阅频道（支持公开用户名或私有邀请链接，可校验订阅状态、入群后点击验证按钮）、向指定联系人发送消息或点击其消息上的按钮、输入验证码（`enter_captcha` 步骤：复用上一步按钮点击后机器人的回复图片，无需二次等待，自动识别后发送答案）；发送命令步骤支持 `{aiInput}` / `{aiInput:N}` 占位符，自动将上一条消息中的图片发给 AI 识别并将识别结果填入命令；每个动作（延时除外）可独立配置最大重试次数，失败时仅重试该动作而不中断整个任务链；整个任务链也支持独立的最大重试次数；等待回复步骤支持可选的成功/失败文字匹配，收到含指定文字的回复时自动标记成功或失败；输入验证码步骤若 AI 返回字符数与预期长度不符则视为失败并触发重试；任务失败时完整保存已执行步骤的详细日志，AI 调用的提示词与响应始终写入步骤日志（无需开启开发者模式）
   - **自动注册** — 监听群组里发布的注册码并抢注：注册码可用固定前缀（支持 `*` 通配）或正则匹配（有捕获组时取第 1 组）；发送前可即时清理（移除中文字符 / 移除指定字符），也可交给 AI 按群内上下文修正（删除干扰符号、替换字符、补全被拆分的码）；提交方式支持"点击注册按钮后发送"与"随启动命令一并发送"；可分别配置发送注册码前与发送用户名前要等待的机器人提示文字，避免机器人未就绪时白白浪费一个码；对于"先校验注册码、通过后才给出开始注册按钮"的机器人，可开启注册码通过后再点击一次按钮/链接（支持回调按钮与 ?start= 链接，可自定义匹配文字），并可选择该步骤是必需（找不到按钮即换下一个码）还是可选（仅记录并继续）；被标记为已使用的码自动作废，用户名支持随机占位符
 - **命令模板** — 支持在启动命令中嵌入随机占位符（`{word:N}`、`{num:N}`、`{alpha:N}`、`{uuid}`）
-- **AI 按钮识别** — 签到按钮文字设为 `{aiBtn}` 时，自动通过视觉大模型识别应点击的按钮（支持图片验证码类场景）；AI 返回结果与可用按钮不符时自动重试（最多不超过任务重试次数，硬性上限 5 次）；可在设置页面配置 API 地址、密钥和模型；支持配置多个服务商，默认模型报错时自动切换；默认模型精确锁定到具体的"服务商 + 模型"记录，避免不同服务商提供同名模型时用错凭据
+- **AI 按钮识别** — 签到按钮文字设为 `{aiBtn}` 时，自动通过视觉大模型识别应点击的按钮（支持图片验证码类场景）；AI 返回结果与可用按钮不符时自动重试（最多不超过任务重试次数，硬性上限 5 次）；可在设置页面配置多个服务商（支持服务商级独立代理、测速、选择指定模型一键测试识图、搜索按需添加模型）与自动回退；默认模型精确锁定到具体的"服务商 + 模型"记录
 - **小程序（Mini App）** — 在 Messenger 中直接打开机器人的小程序：聊天头部按钮、左侧机器人菜单，以及贴在输入框旁的机器人菜单小程序，均由 Telegram 按当前账户签名后打开；可选择在 Bemby 内嵌或浏览器打开。内嵌前先探测目标是否允许被嵌入，不允许时经内置代理提供同一页面（剥掉阻止内嵌的响应头、注入小程序桥接、补齐主题/版本/平台等启动参数），并使用仅对该站点有效的一次性票据而非面板令牌；设置 `WEBVIEW_PUBLIC_ORIGIN` 可让小程序拥有自己的源以正确路由自身路径
 - **网页与小程序自动化** — 自定义任务可打开小程序（按钮、`t.me/<机器人>/<应用>` 链接、普通网址或机器人菜单）并在其中编排子步骤：点击、填写、等待元素、滚动、断言文字；支持 CSS 选择器与多语言标签候选；由内置的指纹修补浏览器（CloakBrowser）驱动，可按出口轮换代理以通过 Cloudflare 验证
 - **用 ID 指定私密群组** — 没有用户名也没有邀请链接的群组，可用群组 ID（`-100…`）指定：Messenger 资料面板提供一键复制，任务的群组/联系人字段均接受，由本账户的聊天列表解析
@@ -75,7 +70,7 @@ Bemby可签到市面上所有的服（需要正确配置）。无论是TG内，�
 - **实时日志** — 打开正在运行的任务日志时，详情面板实时刷新，每秒更新一次；任务完成后展示完整对话或播放摘要
 - **详细日志** — 点击日志行可展开详情：签到任务显示仿 Telegram 气泡对话；Emby 观看任务显示播放摘要卡片（剧集信息、起止位置、已看标记、已串流数据量，顺序播放时另列出本次播放的每一集、顺序播放集数与总观看时长）
 - **TG 通知** — 在设置中填入 BotFather 提供的机器人 Token 与默认目标（Chat ID 或频道 @名称）及触发时机（失败/成功），任务结束后由该机器人发送通知，不依赖任务账号是否已登录；可"查找会话"从机器人最近的对话中直接选取 Chat ID，并可发送测试通知验证整条链路；未配置 Token 时沿用旧方式：由任务关联账号发送（**已弃用**，将在后续版本中移除，请尽早改用机器人 Token）
-- **停止运行中的任务** — 可在日志列表中随时中止正在执行的任务
+- **停止运行中的任务与日志管理** — 日志页提供顶部状态统计快捷筛选胶囊、按任务类型筛选与类型徽章、运行中每 5 秒自动刷新、失败报错一键复制；点击停止若任务卡死未及时退出，后端 5 秒后自动强制回收运行名额并标记为 `Force stopped`；非运行中日志支持先「移除」（软隐藏），勾选「已移除」后可单条彻底删除或一键清空已移除日志
 - **复制任务 / 复制模板** — 在任务列表或模板列表中一键复制为新任务/新模板
 - **任务筛选与搜索** — 任务列表支持按账号、机器人/网址筛选，并可按名称搜索；账号、任务、日志、模板列表均为服务端分页与筛选，支持大数据量浏览，账户与模板支持搜索框（模板为模糊匹配），日志支持按状态筛选
 - **批量运行任务** — 勾选多个任务后点击"运行 (N)"，按顺序依次执行，支持自定义任务间延迟（默认 70 秒）
@@ -101,50 +96,21 @@ Bemby可签到市面上所有的服（需要正确配置）。无论是TG内，�
 
 ## 快速开始
 
-```bash
-docker run -d \
-  --name bemby \
-  --restart unless-stopped \
-  -p 3000:3000 \
-  -v /docker/bemby-data:/app/data \
-  -e ADMIN_USERNAME=admin \
-  -e ADMIN_PASSWORD=changeme \
-  -e JWT_SECRET="$(openssl rand -hex 32)" \
-  liveinaus/bemby:latest
-```
+使用 Docker Compose 从本仓库源码构建并启动：
 
-镜像同时发布到 Docker Hub 与 GitHub 容器仓库（GHCR），二者内容一致，可任选其一：`liveinaus/bemby:latest` 或 `ghcr.io/liveinaus/bemby:latest`。
+```bash
+git clone https://github.com/orignn/Bemby.git
+cd Bemby
+cp env.example .env
+# 编辑 .env 设置 ADMIN_USERNAME、ADMIN_PASSWORD 与 JWT_SECRET（可用 openssl rand -hex 32 生成）
+docker compose up -d --build
+```
 
 > `JWT_SECRET` 为必填项，且不能使用公开的占位值（如 `change-me-in-production`），否则应用将拒绝启动。请用 `openssl rand -hex 32` 生成。
 
-默认值：端口 `3000`，数据库 `/app/data/bemby.db`，时区 UTC。如需指定时区，追加 `-e TZ=Asia/Shanghai`。
+默认值：端口 `3000`，数据库 `/app/data/bemby.db`，时区 UTC。如需指定时区，在 `.env` 中设置 `TZ=Asia/Shanghai`。
 
-如果 Bemby 容器无法直连 `api.telegram.org`，可选设 `TELEGRAM_BOT_PROXY_URL`（例如 `http://proxy.example.net:7890`）。使用本仓库的 Compose 时在 `.env` 中设置；使用 `docker run` 时用 `-e` 传入。修改后需重建容器。此代理只用于检查机器人 Token、查找会话和发送机器人通知，不影响 Telegram 账号或其他任务；留空则直连。
-
----
-
-
-## 一键部署
-
-不熟悉命令行或 Docker 的用户可通过以下云平台快速部署 Bemby，无需在本地安装任何工具。
-
-> Bemby 使用 SQLite 存储数据。请确认所选平台支持**持久化存储卷**，否则服务重启后数据会丢失。
-
-### Railway（推荐）
-
-Railway 支持直接从 Docker Hub 镜像部署，无需 Fork 或连接 GitHub。新账户首月赠送 **$5 免费额度**，无需绑定信用卡，之后每月赠送1 美元。
-
-[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/deploy/bemby?referralCode=o7RbM-&utm_medium=integration&utm_source=template&utm_campaign=generic)
-
-点击按钮，按以下步骤完成配置：
-
-1. 在部署页面填写以下环境变量：
-   - `ADMIN_USERNAME` — 管理员用户名
-   - `ADMIN_PASSWORD` — 管理员密码
-   - `JWT_SECRET` — 随机长字符串，可用 `openssl rand -hex 32` 生成
-   - `TZ` — 时区（可选，默认 `Asia/Shanghai`）
-2. 点击 **Deploy** 等待部署完成
-3. 部署完成后，点击服务进入 **Settings** 标签页，滚动至 **Networking → Public Networking**，点击 **Generate Domain** 获取访问地址（格式为 `*.up.railway.app`）
+如果 Bemby 容器无法直连 `api.telegram.org`，可选设 `TELEGRAM_BOT_PROXY_URL`（例如 `http://proxy.example.net:7890`）。修改 `.env` 后需重建容器。此代理只用于检查机器人 Token、查找会话和发送机器人通知，不影响 Telegram 账号或其他任务；留空则直连。
 
 ---
 
@@ -200,8 +166,8 @@ Railway 支持直接从 Docker Hub 镜像部署，无需 Fork 或连接 GitHub�
 - **TG 账号显示** — 开启后，引用账户的位置（消息、任务、模板）将同时显示 Bemby 名称与 Telegram 名称
 - **默认 TG API 凭据** — 在设置中统一配置 API ID 和 Hash，无独立凭据的账号自动使用全局默认值；Hash 在界面中始终脱敏显示
 - **默认密码强制修改** — 使用默认密码（`changeme`）登录时，全屏弹窗强制更改密码后方可访问
-- **TRUST_PROXY** — 通过 `TRUST_PROXY` 环境变量配置反向代理跳数，确保速率限制和 IP 检测在 nginx/Caddy/Railway/Cloudflare 等代理后正常工作
-- **BULK_ACCOUNT_MANAGEMENT** — 设为 `1`（或 `true`）以显示"批量添加账户"和"批量清理"按钮并启用其后端接口（默认关闭）
+- **TRUST_PROXY** — 通过 `TRUST_PROXY` 环境变量配置反向代理跳数，确保速率限制和 IP 检测在 nginx/Caddy/Cloudflare 等代理后正常工作
+- **BULK_ACCOUNT_MANAGEMENT** — 设为 `1`（或 `true`）以显示"批量添加账户"等进阶批量操作并启用其后端接口（默认关闭）
 - **内存使用** — 显示当前占用（RSS）、本次启动峰值、外部内存与可用上限；超过上限 75% 时日志告警并指出当时运行的任务；进程因内存不足被强制终止时无法自行留下记录，因此内存数据会定期落盘，下次启动会报告上次退出前的占用量与当时运行的任务
 - **内存上限（小内存机器）** — `TG_LIVE_CLIENT_MAX` 限制同时保持的 Telegram 连接数（默认 8）、`TG_MEDIA_MAX_MB` 与 `TG_UPLOAD_MAX_MB` 限制消息页面收发文件大小（默认 25 / 50MB）、`NODE_OPTIONS` 调整 Node 堆内存上限（镜像默认 `--max-old-space-size=512`，适配 2GB 内存）；完整列表见 `env.example`
 - **管理员凭证** — 修改管理员用户名或密码
@@ -213,7 +179,7 @@ Railway 支持直接从 Docker Hub 镜像部署，无需 Fork 或连接 GitHub�
 **所需工具：** Node.js ≥ 22.19.0、Git
 
 ```bash
-git clone https://github.com/liveinaus/Bemby.git
+git clone https://github.com/orignn/Bemby.git
 cd Bemby
 ./dev.sh
 ```
@@ -357,11 +323,7 @@ Bemby 仅供个人自动化和学习目的使用。请负责任地使用，并�
 
 ## English
 
-[![Docker Pulls](https://img.shields.io/docker/pulls/liveinaus/bemby)](https://hub.docker.com/r/liveinaus/bemby)
-[![Changelog](https://img.shields.io/badge/changelog-view-blue)](CHANGELOG.md)
-[![Telegram](https://img.shields.io/badge/Telegram-community-2CA5E0?logo=telegram&logoColor=white)](https://t.me/cool_bemby)
-
-[简体中文](#bemby-v100) | **English**
+[简体中文](#bemby-v100-community-fork) | **English**
 
 > If Bemby saves you time, please consider giving it a star on GitHub. It helps others find the project and keeps development going.
 
@@ -402,13 +364,11 @@ A self-hosted automation tool for managing daily Telegram bot check-ins (签到)
 
 ### Features
 
-- **Multi-account** — manage multiple Telegram accounts, each independently authenticated via MTProto; drag-and-drop reordering; automatic session-expiry detection with re-auth prompt; proxy badge shown inline on each account row; a TG Name column shows each account's Telegram display name and username (stored in the database, auto-fetched on first visit, refreshable on demand); the phone number cell shows a flag and country name resolved from the calling code; a toggleable **Extra Info** column surfaces login email, restriction status, and passkey flags; hold Shift and click to select a contiguous range of rows; the Name, Phone, Status, and Added columns are sortable (ascending → descending → back to the manual drag order, remembered across refreshes, with drag reordering disabled while sorting or searching); the add/edit form validates name, phone number, and (when no global default is set) API ID/Hash
-- **Telegram account security** — manage 2FA password (set/change/remove), active login sessions (view device info, terminate individual or all others), recovery email (view, set, change, or remove with a full confirmation code flow), and passkeys (list, add, and remove registered WebAuthn passkeys — once added, **Log in with passkey** signs in and then asks only for the 2FA password, and **Verify** confirms Telegram still accepts the passkey; experimental) — all from the Advanced tab of the account edit panel
-- **Update Telegram profile** — edit the account's first name, last name, and bio directly from the Profile tab
-- **Account notes** — add free-text notes per account; the Notes column in the accounts table is toggleable (always hidden on mobile); bulk-update notes across selected accounts at once
-- **Bulk account management** — bulk operations are consolidated under a **Bulk Actions** menu and share a "Gap between accounts (seconds)" control to avoid Telegram flood limits: **Bulk Rename** (`{index}` running number, zero-padding, live preview), **Fetch Attributes** (refresh TG info and extra attributes), **Bulk Change Login Email** (`+`-tag template with variables, codes read from Gmail over IMAP with an app password used only for the run and never stored), **Bulk Change Credential** (set/rotate 2FA password, optionally removing other devices/passkeys and appending to notes), **Bulk Add Passkey**, and **Bulk Rename TG Profile** (set first name/last name/intro for many accounts at once, one Tab-separated line per account so columns can be pasted from a spreadsheet, filled with generated random names, or written by the AI to a requirement -- one request covers every account, bios optional, and what comes back is cleaned to what Telegram accepts; run as a background batch that retries failures); setting `BULK_ACCOUNT_MANAGEMENT=1` additionally enables **Bulk Add** (one `phone----apiUrl` per line, auto-creating and authenticating each account by reading the code/2FA from its API page, with a numbering scheme, random candidate device/proxy/API credentials, and custom extraction regexes) and **Bulk Clean**
+- **Multi-account** — manage multiple Telegram accounts, each independently authenticated via MTProto with **QR Login**, phone code, or passkey; drag-and-drop reordering; automatic session-expiry detection with re-auth prompt; inline proxy badges; TG display name/username column; country flag & name under phone number; toggleable Extra Info column; Shift-click range selection and column sorting; streamlined edit dialog focused on basic account settings
+- **Account notes** — add free-text notes per account and bulk-update notes across selected accounts
+- **Bulk account management** — consolidated under **Bulk Actions** (spam check, fetch attributes, bulk rename, set notes, export); setting `BULK_ACCOUNT_MANAGEMENT=1` additionally enables Bulk Add and advanced batch tools
 - **Encrypted account backup** — export account sessions protected by a user-supplied password; imports require the matching key; optional "force re-auth" clears session tokens on import to prevent Telegram revoking a shared token
-- **Built-in Telegram Messenger** — a dedicated page view to chat with contacts, groups, and channels directly from Bemby; supports emoji reactions, quoted replies, inline photo viewing, sending images and files, channel post comment threads, bot command autocomplete, automatic read-marking, sticker display, mute/unmute from the context menu (8 h / 1 week / forever), add chats to folders, edit contact names in the profile panel, clickable URLs and @mentions in bios, mini app display toggle (in-app or browser); block/unblock, report (with a reason and comment, blocking and deleting the chat too when reporting a user/bot), delete chats/messages (with an optional "also delete for them"), edit your own sent messages, forward messages, multi-select bulk forward/delete, and two-way typing indicators; group/channel search combines local title matching with a global search for much more complete results; chat header buttons collapse into a single ⋯ menu on mobile, plus a floating "jump to latest" button; per-account **Clear cache** and **Clean account** (leave every group, delete every private chat, remove every contact and folder — gated behind a confirmation checkbox); opening a non-Telegram link offers a choice between opening in Bemby or the browser, probing first whether the target site allows embedding and falling back to a built-in proxy with a warning banner when it doesn't
+- **Built-in Telegram Messenger** — chat with contacts, groups, and channels directly from Bemby; supports emoji reactions, quoted replies, media viewing/sending, channel comment threads, bot command autocomplete, stickers, mute/unmute, folders, Mini App launch, block/report/delete/edit/forward, combined local+global search, and per-account **Clear cache** (high-risk "Clean account" action removed)
 - **Four job types**
   - **Check-in (签到)** — sends a configurable command to a Telegram bot and clicks the reply button on a randomised daily schedule
   - **Emby Watch** — simulates a playback session on an Emby server, starting from a random position, reporting progress at regular intervals, and optionally marking the item as watched; can verify the media file is playable (disk online) before reporting to avoid a fake watch when the file is offline; **Real Watch** pulls the actual media bytes at real playback pace so the server sees genuine streaming traffic (at the cost of download bandwidth); **Sequence Play** resumes where the account left off (else Next Up, else a random item) and chains into the next episode when one finishes, marking an episode watched only when it actually finishes; **Limit to library** restricts selection to one library by name or index (starting from 1), falling back to the whole server when it can't be matched or has nothing to play; User Agent is selectable from built-in presets (SenPlayer, Yamby, Hills, Lenna, VidHub) or custom values managed in Settings; supports an optional linked Telegram account for notifications
@@ -450,50 +410,21 @@ A self-hosted automation tool for managing daily Telegram bot check-ins (签到)
 
 ### Quick Start
 
-```bash
-docker run -d \
-  --name bemby \
-  --restart unless-stopped \
-  -p 3000:3000 \
-  -v /docker/bemby-data:/app/data \
-  -e ADMIN_USERNAME=admin \
-  -e ADMIN_PASSWORD=changeme \
-  -e JWT_SECRET="$(openssl rand -hex 32)" \
-  liveinaus/bemby:latest
-```
+Build and run from this repository with Docker Compose:
 
-Images are published to both Docker Hub and the GitHub Container Registry (GHCR) with identical contents; use either `liveinaus/bemby:latest` or `ghcr.io/liveinaus/bemby:latest`.
+```bash
+git clone https://github.com/orignn/Bemby.git
+cd Bemby
+cp env.example .env
+# Edit .env to set ADMIN_USERNAME, ADMIN_PASSWORD, and JWT_SECRET (e.g. openssl rand -hex 32)
+docker compose up -d --build
+```
 
 > `JWT_SECRET` is required and must not be a publicly known placeholder (e.g. `change-me-in-production`), or the app refuses to start. Generate one with `openssl rand -hex 32`.
 
-Defaults: port `3000`, database at `/app/data/bemby.db`, timezone UTC. To set a timezone add `-e TZ=Australia/Sydney`.
+Defaults: port `3000`, database at `/app/data/bemby.db`, timezone UTC. To set a timezone add `TZ=Asia/Shanghai` in `.env`.
 
-If the Bemby container cannot reach `api.telegram.org` directly, set `TELEGRAM_BOT_PROXY_URL` (for example, `http://proxy.example.net:7890`) in `.env` with this repository's Compose file, or pass it with `docker run -e`. Recreate the container to apply the setting. This proxy only affects bot identity checks, chat lookup, and bot notifications, not Telegram account connections or other jobs. Leave it unset for a direct connection.
-
----
-
-
-### One-click Deploy
-
-Not comfortable with the command line or Docker? Deploy Bemby to a cloud platform in a few clicks — no local tooling required.
-
-> Bemby uses SQLite for storage. Make sure your chosen platform supports a **persistent volume**, otherwise data is lost on every restart.
-
-#### Railway *(recommended)*
-
-Railway can deploy directly from the Docker Hub image — no GitHub fork or account connection needed. New accounts get **$5 free credit 1st month** with no credit card required, then you get $1 per month after.
-
-[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/deploy/bemby?referralCode=o7RbM-&utm_medium=integration&utm_source=template&utm_campaign=generic)
-
-Click the button and follow these steps:
-
-1. Fill in the environment variables when prompted:
-   - `ADMIN_USERNAME` — your admin username
-   - `ADMIN_PASSWORD` — your admin password
-   - `JWT_SECRET` — any long random string (e.g. `openssl rand -hex 32`)
-   - `TZ` — your timezone (optional, defaults to `Asia/Shanghai`)
-2. Click **Deploy** and wait for the deployment to complete
-3. Once deployed, open the service → **Settings** tab → scroll to **Networking → Public Networking** → click **Generate Domain** to get your public URL (e.g. `your-app.up.railway.app`)
+If the Bemby container cannot reach `api.telegram.org` directly, set `TELEGRAM_BOT_PROXY_URL` (for example, `http://proxy.example.net:7890`) in `.env` and recreate the container. This proxy only affects bot identity checks, chat lookup, and bot notifications, not Telegram account connections or other jobs. Leave it unset for a direct connection.
 
 ---
 
@@ -549,8 +480,8 @@ Go to **Settings** to configure:
 - **TG account display** — a toggle to show accounts as "{Bemby name} - {TG name}" across the messenger, jobs, and templates
 - **Default TG API credentials** — set a global API ID and Hash in Settings that pre-fill the Add Account form; the Hash is masked in the UI; accounts without their own credentials fall back to the global default
 - **Forced admin password change** — logging in with the default password triggers a full-screen modal requiring a new password before the app is accessible
-- **TRUST_PROXY** — set the `TRUST_PROXY` env var to the number of reverse-proxy hops in front of the app so rate limiting and IP detection work correctly behind nginx, Caddy, Railway, Cloudflare, etc.
-- **BULK_ACCOUNT_MANAGEMENT** — set to `1` (or `true`) to show the "Bulk Add" and "Bulk Clean" buttons and enable their API routes (disabled by default)
+- **TRUST_PROXY** — set the `TRUST_PROXY` env var to the number of reverse-proxy hops in front of the app so rate limiting and IP detection work correctly behind nginx, Caddy, Cloudflare, etc.
+- **BULK_ACCOUNT_MANAGEMENT** — set to `1` (or `true`) to enable Bulk Add and advanced batch account routes (disabled by default)
 - **Memory Usage** — shows current usage (RSS), the peak for this run, external memory, and the available limit; passing 75% of the limit logs a warning naming the job in flight. A process killed for running out of memory cannot record it, so readings are persisted periodically and the next start reports what the previous process was holding and which job was running
 - **Memory bounds (small hosts)** — `TG_LIVE_CLIENT_MAX` bounds simultaneous Telegram connections (default 8), `TG_MEDIA_MAX_MB` and `TG_UPLOAD_MAX_MB` bound files received and sent in the Messenger (default 25 / 50MB), and `NODE_OPTIONS` sets the Node heap ceiling (the image defaults to `--max-old-space-size=512`, suited to a 2GB host); see `env.example` for the full list
 - **Admin credentials** — change the admin username or password
@@ -562,7 +493,7 @@ Go to **Settings** to configure:
 **Requirements:** Node.js ≥ 22.19.0, Git
 
 ```bash
-git clone https://github.com/liveinaus/Bemby.git
+git clone https://github.com/orignn/Bemby.git
 cd Bemby
 ./dev.sh
 ```

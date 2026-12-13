@@ -746,14 +746,28 @@
             <label class="form-label">{{
               t("settings.labelLogRetention")
             }}</label>
-            <input
-              v-model.number="logRetentionDays"
-              class="form-input"
-              type="number"
-              min="0"
-              style="max-width: 160px"
-              @change="saveLogRetention"
-            />
+            <div class="inline-autosave-row">
+              <input
+                v-model.number="logRetentionDays"
+                class="form-input"
+                type="number"
+                min="0"
+                style="max-width: 160px"
+                @change="saveLogRetention"
+              />
+              <span
+                v-if="autoSaveState.logRetention === 'saved'"
+                class="inline-saved-badge"
+              >
+                <i class="fa-solid fa-check"></i> {{ t("settings.saved") }}
+              </span>
+              <span
+                v-else-if="autoSaveState.logRetention === 'error'"
+                class="inline-saved-badge error"
+              >
+                <i class="fa-solid fa-xmark"></i> {{ t("settings.saveFailed") }}
+              </span>
+            </div>
             <p style="font-size: 12px; color: #888; margin: 4px 0 0">
               {{ t("settings.logRetentionHint") }}
             </p>
@@ -767,15 +781,29 @@
             <label class="form-label">{{
               t("settings.labelScheduleGap")
             }}</label>
-            <input
-              v-model.number="scheduleGapMinutes"
-              class="form-input"
-              type="number"
-              min="0"
-              max="30"
-              style="max-width: 160px"
-              @change="saveScheduleGap"
-            />
+            <div class="inline-autosave-row">
+              <input
+                v-model.number="scheduleGapMinutes"
+                class="form-input"
+                type="number"
+                min="0"
+                max="30"
+                style="max-width: 160px"
+                @change="saveScheduleGap"
+              />
+              <span
+                v-if="autoSaveState.scheduleGap === 'saved'"
+                class="inline-saved-badge"
+              >
+                <i class="fa-solid fa-check"></i> {{ t("settings.saved") }}
+              </span>
+              <span
+                v-else-if="autoSaveState.scheduleGap === 'error'"
+                class="inline-saved-badge error"
+              >
+                <i class="fa-solid fa-xmark"></i> {{ t("settings.saveFailed") }}
+              </span>
+            </div>
             <p style="font-size: 12px; color: #888; margin: 4px 0 0">
               {{ t("settings.scheduleGapHint") }}
             </p>
@@ -784,15 +812,29 @@
             <label class="form-label">{{
               t("settings.labelMaxRunMinutes")
             }}</label>
-            <input
-              v-model.number="maxRunMinutes"
-              class="form-input"
-              type="number"
-              min="1"
-              max="1440"
-              style="max-width: 160px"
-              @change="saveMaxRunMinutes"
-            />
+            <div class="inline-autosave-row">
+              <input
+                v-model.number="maxRunMinutes"
+                class="form-input"
+                type="number"
+                min="1"
+                max="1440"
+                style="max-width: 160px"
+                @change="saveMaxRunMinutes"
+              />
+              <span
+                v-if="autoSaveState.maxRun === 'saved'"
+                class="inline-saved-badge"
+              >
+                <i class="fa-solid fa-check"></i> {{ t("settings.saved") }}
+              </span>
+              <span
+                v-else-if="autoSaveState.maxRun === 'error'"
+                class="inline-saved-badge error"
+              >
+                <i class="fa-solid fa-xmark"></i> {{ t("settings.saveFailed") }}
+              </span>
+            </div>
             <p style="font-size: 12px; color: #888; margin: 4px 0 0">
               {{ t("settings.maxRunMinutesHint") }}
             </p>
@@ -3481,6 +3523,18 @@ async function saveFallbackEnabled() {
   }
 }
 
+type AutoSaveField = "logRetention" | "scheduleGap" | "maxRun";
+const autoSaveState = reactive<Partial<Record<AutoSaveField, "saved" | "error">>>({});
+const autoSaveTimers: Partial<Record<AutoSaveField, ReturnType<typeof setTimeout>>> = {};
+
+function flashAutoSave(field: AutoSaveField, state: "saved" | "error") {
+  autoSaveState[field] = state;
+  if (autoSaveTimers[field]) clearTimeout(autoSaveTimers[field]);
+  autoSaveTimers[field] = setTimeout(() => {
+    delete autoSaveState[field];
+  }, 2200);
+}
+
 const logRetentionDays = ref(0);
 let logRetentionSaved = 0; // last persisted value, for revert on failure
 
@@ -3491,8 +3545,10 @@ async function saveLogRetention() {
   try {
     await settingsApi.update({ log_retention_days: String(value) });
     logRetentionSaved = value;
+    flashAutoSave("logRetention", "saved");
   } catch {
     logRetentionDays.value = logRetentionSaved;
+    flashAutoSave("logRetention", "error");
   }
 }
 
@@ -3509,8 +3565,10 @@ async function saveScheduleGap() {
   try {
     await settingsApi.update({ schedule_min_gap_minutes: String(value) });
     scheduleGapSaved = value;
+    flashAutoSave("scheduleGap", "saved");
   } catch {
     scheduleGapMinutes.value = scheduleGapSaved;
+    flashAutoSave("scheduleGap", "error");
   }
 }
 
@@ -3530,8 +3588,10 @@ async function saveMaxRunMinutes() {
   try {
     await settingsApi.update({ max_run_minutes: String(value) });
     maxRunMinutesSaved = value;
+    flashAutoSave("maxRun", "saved");
   } catch {
     maxRunMinutes.value = maxRunMinutesSaved;
+    flashAutoSave("maxRun", "error");
   }
 }
 
@@ -4557,6 +4617,32 @@ async function signOutEverywhere() {
   display: flex;
   gap: 6px;
   align-items: center;
+}
+
+.inline-autosave-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.inline-saved-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #16a34a;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 999px;
+  padding: 2px 10px;
+}
+
+.inline-saved-badge.error {
+  color: #dc2626;
+  background: #fef2f2;
+  border-color: #fecaca;
 }
 
 /* Destructive, but not a call to action: red lettering rather than a red slab, so it

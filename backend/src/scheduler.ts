@@ -85,6 +85,8 @@ const DEFAULT_MAX_RUN_MINUTES = 120;
 const MAX_RUN_MINUTES_CEILING = 1440;
 /** How long a run that ignored the stop request may still hold its slot. */
 const RUN_STOP_GRACE_MS = 20_000;
+/** Grace period after an operator cancel before force-reclaiming a stuck run. */
+const OPERATOR_CANCEL_GRACE_MS = 5_000;
 /** A job waiting this long for a slot is worth saying out loud. */
 const SLOT_WAIT_WARN_MS = 10 * 60_000;
 /** How soon a run missed while the server was down is made up. */
@@ -125,8 +127,35 @@ type RunningRun = {
   jobId: number;
   jobName: string;
   startedAt: number;
+  forceStop?: () => void;
+  armGraceStop?: (graceMs: number) => void;
 };
 const runningRuns = new Map<number, RunningRun>();
+
+/**
+ * Immediately force-stops a tracked run, releasing its slot and marking its log
+ * failed with 'Force stopped'. Returns true when the scheduler owned this run.
+ */
+export function forceStopRun(logId: number): boolean {
+  const run = runningRuns.get(logId);
+  if (!run?.forceStop) return false;
+  run.forceStop();
+  return true;
+}
+
+/**
+ * Arms a short grace timer after an operator cancel so a run stuck in I/O that
+ * ignores its AbortSignal is force-reclaimed automatically.
+ */
+export function scheduleGraceForceStop(
+  logId: number,
+  graceMs = OPERATOR_CANCEL_GRACE_MS,
+): boolean {
+  const run = runningRuns.get(logId);
+  if (!run?.armGraceStop) return false;
+  run.armGraceStop(graceMs);
+  return true;
+}
 
 // Keep Emby watch jobs serialised (at most 1 at a time) so two long playback
 // sessions do not contend on the same relay/CDN or hit single-stream limits,
@@ -530,6 +559,7 @@ export async function executeJob(
   let shouldReschedule = !isManual;
   let runTimer: ReturnType<typeof setTimeout> | undefined;
   let reclaimTimer: ReturnType<typeof setTimeout> | undefined;
+  let operatorGraceTimer: ReturnType<typeof setTimeout> | undefined;
   // Set once the limit expired and the run was asked to stop. A run hung in a call
   // that ignores its signal may still settle later, and that must not rewrite a row
   // which has already been closed nor re-arm a schedule already re-armed.
@@ -537,11 +567,16 @@ export async function executeJob(
   let reclaimHandled = false;
 
   /**
-   * Closes out a run that outlived the limit: the row is failed with the reason, the
-   * resources are released, and the next run is armed here rather than in the run's
-   * own finally -- a run hung in a call that never returns never reaches that finally.
+   * Closes out a run that outlived the limit or was force-stopped: the row is
+   * failed with the reason, resources are released, and the next run is armed
+   * here rather than in the run's own finally -- a run hung in a call that
+   * never returns never reaches that finally.
    */
-  const closeReclaimedRun = (note: string) => {
+  const closeReclaimedRun = (
+    note: string,
+    logMessage = `Timed out after ${maxRunMinutes} min; its run slot was taken back`,
+    notify = true,
+  ) => {
     if (reclaimHandled) return;
     reclaimHandled = true;
     console.warn(`[scheduler] "${job.name}" ${note}`);
@@ -549,7 +584,7 @@ export async function executeJob(
       db.prepare(
         "UPDATE job_logs SET status = 'failed', message = ?, detail = ? WHERE id = ? AND status = 'running'",
       ).run(
-        `Timed out after ${maxRunMinutes} min; its run slot was taken back`,
+        logMessage,
         detailLogs.length ? JSON.stringify(detailLogs) : null,
         logId,
       );
@@ -557,14 +592,16 @@ export async function executeJob(
       clearLiveDetail(Number(logId));
       runningRuns.delete(Number(logId));
     }
-    void notifyJobEvent(
-      "failed",
-      buildFailureMessage(
-        job.name,
-        job.jobType,
-        `Run exceeded ${maxRunMinutes} min and was stopped`,
-      ),
-    );
+    if (notify) {
+      void notifyJobEvent(
+        "failed",
+        buildFailureMessage(
+          job.name,
+          job.jobType,
+          `Run exceeded ${maxRunMinutes} min and was stopped`,
+        ),
+      );
+    }
     const needsNextRun = !isManual || runState.deferredScheduled;
     if (activeJobIds.get(job.id) === runState) activeJobIds.delete(job.id);
     runState.deferredScheduled = false;
@@ -656,11 +693,27 @@ export async function executeJob(
 
     const runSignal = signal ?? registerJob(Number(logId));
     registerLiveDetail(Number(logId), detailLogs);
+    const forceStopByOperator = (note = "was force-stopped by operator") => {
+      reclaimed = true;
+      clearTimeout(runTimer);
+      clearTimeout(reclaimTimer);
+      clearTimeout(operatorGraceTimer);
+      cancelJob(Number(logId));
+      closeReclaimedRun(note, "Force stopped", false);
+    };
     runningRuns.set(Number(logId), {
       logId: Number(logId),
       jobId: job.id,
       jobName: job.name,
       startedAt: Date.now(),
+      forceStop: () => forceStopByOperator(),
+      armGraceStop: (graceMs: number) => {
+        if (operatorGraceTimer) return;
+        operatorGraceTimer = setTimeout(
+          () => forceStopByOperator(`did not stop within ${graceMs / 1000}s after cancel; force-stopped`),
+          graceMs,
+        );
+      },
     });
 
     runTimer = setTimeout(() => {
@@ -731,6 +784,7 @@ export async function executeJob(
   } finally {
     clearTimeout(runTimer);
     clearTimeout(reclaimTimer);
+    clearTimeout(operatorGraceTimer);
     if (!isManual && !shouldReschedule) {
       const entry = schedule.get(job.id);
       if (entry && entry.nextRun.getTime() <= Date.now()) {

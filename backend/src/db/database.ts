@@ -250,67 +250,114 @@ try {
 } catch {}
 
 // Seed default TG app client profiles (Linux is default)
+const DEFAULT_TG_APP_CLIENTS = [
+  {
+    id: "preset-ios",
+    name: "iOS",
+    deviceModel: "iPhone 16 Pro",
+    systemVersion: "iOS 18.3",
+    appVersion: "11.7",
+    langCode: "en",
+    langPack: "ios",
+    systemLangCode: "en-US",
+    isDefault: false,
+  },
+  {
+    id: "preset-android",
+    name: "Android",
+    deviceModel: "Samsung SM-S928B",
+    systemVersion: "Android 15",
+    appVersion: "11.7.3",
+    langCode: "en",
+    langPack: "android",
+    systemLangCode: "en-US",
+    isDefault: false,
+  },
+  {
+    id: "preset-windows",
+    name: "Windows",
+    deviceModel: "Desktop",
+    systemVersion: "Windows 11 x64",
+    appVersion: "5.11.1 x64",
+    langCode: "en",
+    langPack: "tdesktop",
+    systemLangCode: "en-US",
+    isDefault: false,
+  },
+  {
+    id: "preset-mac",
+    name: "Mac",
+    deviceModel: "MacBook Pro",
+    systemVersion: "macOS 15.3",
+    appVersion: "11.7",
+    langCode: "en",
+    langPack: "macos",
+    systemLangCode: "en-US",
+    isDefault: false,
+  },
+  {
+    id: "preset-linux",
+    name: "Linux",
+    deviceModel: "PC 64bit",
+    systemVersion: "Ubuntu 24.04 LTS",
+    appVersion: "5.11.1 x64",
+    langCode: "en",
+    langPack: "tdesktop",
+    systemLangCode: "en-US",
+    isDefault: true,
+  },
+];
+
 try {
   db.prepare("INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)").run(
     "tg_app_clients",
-    JSON.stringify([
-      {
-        id: "preset-ios",
-        name: "iOS",
-        deviceModel: "iPhone 13 Pro Max",
-        systemVersion: "iOS 15.4.1",
-        appVersion: "8.4.2",
-        langCode: "en",
-        langPack: "ios",
-        systemLangCode: "en-US",
-        isDefault: false,
-      },
-      {
-        id: "preset-android",
-        name: "Android",
-        deviceModel: "Samsung SM-G991B",
-        systemVersion: "Android 12",
-        appVersion: "9.1.1",
-        langCode: "en",
-        langPack: "android",
-        systemLangCode: "en-US",
-        isDefault: false,
-      },
-      {
-        id: "preset-windows",
-        name: "Windows",
-        deviceModel: "Desktop",
-        systemVersion: "Windows 10",
-        appVersion: "4.16.5",
-        langCode: "en",
-        langPack: "tdesktop",
-        systemLangCode: "en-US",
-        isDefault: false,
-      },
-      {
-        id: "preset-mac",
-        name: "Mac",
-        deviceModel: "MacBook Pro",
-        systemVersion: "macOS 13.2",
-        appVersion: "8.4.2",
-        langCode: "en",
-        langPack: "macos",
-        systemLangCode: "en-US",
-        isDefault: false,
-      },
-      {
-        id: "preset-linux",
-        name: "Linux",
-        deviceModel: "PC 64bit",
-        systemVersion: "Ubuntu 22.04 LTS",
-        appVersion: "4.16.5",
-        langCode: "en",
-        langPack: "tdesktop",
-        systemLangCode: "en-US",
-        isDefault: true,
-      },
-    ]),
+    JSON.stringify(DEFAULT_TG_APP_CLIENTS),
   );
+  // Migrate untouched legacy built-in presets to newer versions without
+  // overwriting any user-customised profiles or changing the user's default.
+  const LEGACY_TG_PRESET_VERSIONS: Record<string, { deviceModel: string; systemVersion: string; appVersion: string }> = {
+    "preset-ios": { deviceModel: "iPhone 13 Pro Max", systemVersion: "iOS 15.4.1", appVersion: "8.4.2" },
+    "preset-android": { deviceModel: "Samsung SM-G991B", systemVersion: "Android 12", appVersion: "9.1.1" },
+    "preset-windows": { deviceModel: "Desktop", systemVersion: "Windows 10", appVersion: "4.16.5" },
+    "preset-mac": { deviceModel: "MacBook Pro", systemVersion: "macOS 13.2", appVersion: "8.4.2" },
+    "preset-linux": { deviceModel: "PC 64bit", systemVersion: "Ubuntu 22.04 LTS", appVersion: "4.16.5" },
+  };
+  const row = db
+    .prepare("SELECT value FROM settings WHERE key = 'tg_app_clients'")
+    .get() as { value: string } | undefined;
+  if (row?.value) {
+    const current = JSON.parse(row.value) as Array<Record<string, unknown>>;
+    if (Array.isArray(current)) {
+      const defaultsById = new Map(DEFAULT_TG_APP_CLIENTS.map((c) => [c.id, c]));
+      let changed = false;
+      const updated = current.map((item) => {
+        const id = typeof item.id === "string" ? item.id : "";
+        const legacy = LEGACY_TG_PRESET_VERSIONS[id];
+        const fresh = defaultsById.get(id);
+        if (
+          legacy &&
+          fresh &&
+          item.deviceModel === legacy.deviceModel &&
+          item.systemVersion === legacy.systemVersion &&
+          item.appVersion === legacy.appVersion
+        ) {
+          changed = true;
+          return {
+            ...item,
+            deviceModel: fresh.deviceModel,
+            systemVersion: fresh.systemVersion,
+            appVersion: fresh.appVersion,
+          };
+        }
+        return item;
+      });
+      if (changed) {
+        db.prepare("UPDATE settings SET value = ? WHERE key = 'tg_app_clients'").run(
+          JSON.stringify(updated),
+        );
+      }
+    }
+  }
 } catch {}
 
 db.exec(`

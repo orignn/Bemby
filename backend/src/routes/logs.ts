@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { db } from '../db/database';
-import { cancelJob, isJobRunning, getLiveDetail } from '../jobs/cancellation';
+import { cancelJob, isJobRunning, getLiveDetail, unregisterJob, clearLiveDetail } from '../jobs/cancellation';
+import { forceStopRun, scheduleGraceForceStop } from '../scheduler';
 import { parsePaging, textParam, escapeLike } from './list-query';
 
 const router = Router();
@@ -179,13 +180,59 @@ router.patch('/:id/retire', (req, res) => {
   res.json({ retired: newVal === 1 });
 });
 
-router.post('/:id/cancel', (req, res) => {
-  const logId = Number(req.params.id);
-  if (isJobRunning(logId)) {
-    cancelJob(logId);
-    res.json({ message: 'Cancel signal sent' });
+router.delete('/retired', (_req, res) => {
+  const result = db.prepare("DELETE FROM job_logs WHERE retired = 1 AND status != 'running'").run();
+  res.json({ deleted: result.changes });
+});
+
+router.delete('/:id', (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    res.status(400).json({ error: 'Invalid log id' });
     return;
   }
+  const row = db.prepare('SELECT status, retired FROM job_logs WHERE id = ?').get(id) as
+    | { status: string; retired: number }
+    | undefined;
+  if (!row) { res.status(404).json({ error: 'Not found' }); return; }
+  if (row.status === 'running') {
+    res.status(409).json({ error: 'Cannot delete a running log' });
+    return;
+  }
+  if (row.retired !== 1) {
+    res.status(409).json({ error: 'Only retired logs can be permanently deleted' });
+    return;
+  }
+  db.prepare('DELETE FROM job_logs WHERE id = ?').run(id);
+  res.json({ deleted: true });
+});
+
+router.post('/:id/cancel', (req, res) => {
+  const logId = Number(req.params.id);
+  const force = req.query.force === '1' || Boolean((req.body as { force?: boolean } | undefined)?.force);
+
+  if (force) {
+    if (forceStopRun(logId)) {
+      res.json({ message: 'Force stopped', status: 'failed' });
+      return;
+    }
+    if (isJobRunning(logId)) {
+      cancelJob(logId);
+      unregisterJob(logId);
+      clearLiveDetail(logId);
+      db.prepare("UPDATE job_logs SET status = 'failed', message = 'Force stopped' WHERE id = ? AND status = 'running'").run(logId);
+      res.json({ message: 'Force stopped', status: 'failed' });
+      return;
+    }
+  } else if (isJobRunning(logId)) {
+    cancelJob(logId);
+    // Arm a short grace timer so a run stuck in I/O that ignores AbortSignal
+    // is force-reclaimed automatically instead of staying 'running' forever.
+    scheduleGraceForceStop(logId);
+    res.json({ message: 'Cancel signal sent', status: 'running' });
+    return;
+  }
+
   // No live process: the row is likely orphaned after a restart. Force-mark a
   // stuck 'running' row as failed so it can be cleared from the UI. (issue #18)
   const row = db.prepare('SELECT status FROM job_logs WHERE id = ?').get(logId) as
@@ -197,7 +244,7 @@ router.post('/:id/cancel', (req, res) => {
     return;
   }
   db.prepare("UPDATE job_logs SET status = 'failed', message = 'Force stopped' WHERE id = ?").run(logId);
-  res.json({ message: 'Force stopped' });
+  res.json({ message: 'Force stopped', status: 'failed' });
 });
 
 export default router;

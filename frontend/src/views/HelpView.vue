@@ -91,14 +91,9 @@
                   </td>
                 </tr>
                 <tr>
-                  <td>发送验证码</td>
-                  <td>通过 Telegram 向账户手机号发送登录验证码。</td>
-                </tr>
-                <tr>
-                  <td>验证</td>
+                  <td>扫码登录 / 验证码</td>
                   <td>
-                    输入收到的验证码。若启用了二步验证，请在提示时输入 2FA
-                    密码。
+                    在认证弹窗中可直接点击<strong>扫码登录</strong>使用手机 Telegram 扫码完成认证，或通过手机号接收登录验证码；若账号开启了二步验证，按提示输入 2FA 密码即可。
                   </td>
                 </tr>
                 <tr>
@@ -122,18 +117,6 @@
                   </td>
                 </tr>
                 <tr>
-                  <td>2FA 密码</td>
-                  <td>
-                    在账户编辑面板的<strong>高级</strong>选项卡中设置、修改或移除 Telegram 两步验证密码。
-                  </td>
-                </tr>
-                <tr>
-                  <td>会话管理</td>
-                  <td>
-                    在<strong>高级</strong>选项卡中查看所有活跃登录设备（含应用名称、IP、国家、最后活跃时间），可单独终止某个会话或一键终止所有其他设备。
-                  </td>
-                </tr>
-                <tr>
                   <td>加密导出 / 导入</td>
                   <td>
                     导出账户备份时可设置密码加密；导入时自动识别加密状态并提示输入密码。勾选<strong>强制重新认证</strong>（推荐）可在导入时清除会话令牌，避免 Telegram 因令牌共用而撤销会话。
@@ -142,25 +125,7 @@
                 <tr>
                   <td>备注</td>
                   <td>
-                    可在账户编辑面板的<strong>基本信息</strong>选项卡中为账户添加备注。表格中的备注列可通过页面顶部的"显示备注 / 隐藏备注"按钮切换显示（移动端始终隐藏）。勾选多个账户后点击"设置备注 (N)"可批量更新备注。
-                  </td>
-                </tr>
-                <tr>
-                  <td>恢复邮箱</td>
-                  <td>
-                    在<strong>高级</strong>选项卡中查看、设置、更改或移除 Telegram 账户的 2FA 恢复邮箱。查看完整邮箱地址或变更操作均需输入当前 2FA 密码；设置新邮箱时，Telegram 会向该地址发送确认码，输入后方可生效。
-                  </td>
-                </tr>
-                <tr>
-                  <td>个人资料</td>
-                  <td>
-                    在账户编辑面板的<strong>个人资料</strong>选项卡中直接修改该 Telegram 账户的名字、姓氏和简介。
-                  </td>
-                </tr>
-                <tr>
-                  <td>通行密钥（Passkeys）</td>
-                  <td>
-                    在<strong>高级</strong>选项卡中查看已注册的通行密钥（WebAuthn，含名称、添加与最近使用时间）、<strong>添加通行密钥</strong>（整个注册流程在服务端完成，每账户一个）、<strong>验证</strong>（确认 Telegram 仍接受该密钥）并可移除。已添加通行密钥的账户，登录对话框会出现<strong>使用通行密钥登录</strong>：先以通行密钥登录，随后仅需输入 2FA 密码。（实验性功能）
+                    可在账户编辑面板中为账户添加备注。勾选多个账户后点击"设置备注 (N)"可批量更新备注。
                   </td>
                 </tr>
                 <tr>
@@ -178,7 +143,7 @@
                 <tr>
                   <td>批量操作</td>
                   <td>
-                    勾选多个账户后，操作收纳于<strong>批量操作</strong>菜单，各顺序操作共用"每个账户之间的间隔（秒）"以避免限流：<strong>批量重命名</strong>（按 <code>{index}</code> 递增序号，可补零、实时预览）、<strong>获取属性</strong>、<strong>批量修改登录邮箱</strong>（<code>+</code> 标签模板 + 变量，经 Gmail IMAP 读取确认码，应用专用密码仅用于本次运行且不存储，开始前需"测试登录"）、<strong>批量修改凭据</strong>（设置/轮换 2FA 密码，可选移除其他设备/其他通行密钥）、<strong>批量添加通行密钥</strong>、<strong>批量修改资料</strong>（批量设置 Telegram 名字/姓氏/简介，每行对应一个账户、字段用制表符 Tab 分隔，可从表格直接粘贴，点击"生成随机名字"自动填充，或点击"AI 生成资料"按要求生成（例如"中国用户，简介用中文"，一次请求覆盖全部账户，可勾选"不生成简介"只生成名字；结果自动清理为单行、不含制表符并符合 Telegram 的长度上限）；作为后台批量任务运行，页面刷新不中断，失败账户自动重试）。设置环境变量 <code>BULK_ACCOUNT_MANAGEMENT=1</code> 后还提供<strong>批量添加账户</strong>（每行 <code>手机号----API网址</code>，自动创建并从各 API 网页读取验证码/2FA 完成认证）与<strong>批量清理</strong>。
+                    勾选多个账户后，操作收纳于<strong>批量操作</strong>菜单，各顺序操作共用"每个账户之间的间隔（秒）"以避免限流：<strong>批量重命名</strong>（按 <code>{index}</code> 递增序号，可补零、实时预览）、<strong>获取属性</strong>、<strong>批量修改登录邮箱</strong>（<code>+</code> 标签模板 + 变量，经 Gmail IMAP 读取确认码，应用专用密码仅用于本次运行且不存储，开始前需"测试登录"）、<strong>批量修改凭据</strong>（设置/轮换 2FA 密码，可选移除其他设备/其他通行密钥）、<strong>批量添加通行密钥</strong>、<strong>批量修改资料</strong>（批量设置 Telegram 名字/姓氏/简介，每行对应一个账户、字段用制表符 Tab 分隔，可从表格直接粘贴，点击"生成随机名字"自动填充，或点击"AI 生成资料"按要求生成（例如"中国用户，简介用中文"，一次请求覆盖全部账户，可勾选"不生成简介"只生成名字；结果自动清理为单行、不含制表符并符合 Telegram 的长度上限）；作为后台批量任务运行，页面刷新不中断，失败账户自动重试）。设置环境变量 <code>BULK_ACCOUNT_MANAGEMENT=1</code> 后还提供<strong>批量添加账户</strong>（每行 <code>手机号----API网址</code>，自动创建并从各 API 网页读取验证码/2FA 完成认证）。
                   </td>
                 </tr>
                 <tr>
@@ -222,17 +187,9 @@
                   </td>
                 </tr>
                 <tr>
-                  <td>Request Code</td>
+                  <td>QR Login / Verification Code</td>
                   <td>
-                    Sends a login code to the account's phone number via
-                    Telegram.
-                  </td>
-                </tr>
-                <tr>
-                  <td>Verify</td>
-                  <td>
-                    Enter the code received. If two-factor auth is enabled,
-                    enter the 2FA password when prompted.
+                    In the auth dialog, click <strong>QR Login</strong> to sign in by scanning with Telegram on your phone, or request a login code via phone number. If 2FA is enabled, enter your 2FA password when prompted.
                   </td>
                 </tr>
                 <tr>
@@ -261,22 +218,6 @@
                   </td>
                 </tr>
                 <tr>
-                  <td>2FA password</td>
-                  <td>
-                    Set, change, or remove the two-factor authentication
-                    password on any Telegram account from the
-                    <strong>Advanced</strong> tab in the account edit panel.
-                  </td>
-                </tr>
-                <tr>
-                  <td>Session management</td>
-                  <td>
-                    The <strong>Advanced</strong> tab lists all active login
-                    sessions (app, IP, country, last-active time). Terminate
-                    individual sessions or all other sessions at once.
-                  </td>
-                </tr>
-                <tr>
                   <td>Encrypted export / import</td>
                   <td>
                     Account exports can be password-protected; imports
@@ -289,43 +230,9 @@
                 <tr>
                   <td>Notes</td>
                   <td>
-                    Add free-text notes per account from the
-                    <strong>Basic</strong> tab of the edit panel. The Notes
-                    column in the table can be toggled on/off via the
-                    Show/Hide Notes button (always hidden on mobile). Select
+                    Add free-text notes per account in the edit panel. Select
                     multiple accounts and click <strong>Set Notes (N)</strong>
                     to bulk-update notes at once.
-                  </td>
-                </tr>
-                <tr>
-                  <td>Recovery email</td>
-                  <td>
-                    View, set, change, or remove the 2FA recovery email from
-                    the <strong>Advanced</strong> tab. Revealing the full
-                    address or making changes requires the current 2FA password.
-                    When setting a new email, Telegram sends a confirmation code
-                    to that address; enter the code to complete the change.
-                  </td>
-                </tr>
-                <tr>
-                  <td>Profile</td>
-                  <td>
-                    Edit the Telegram account's first name, last name, and bio
-                    directly from the <strong>Profile</strong> tab in the account
-                    edit panel.
-                  </td>
-                </tr>
-                <tr>
-                  <td>Passkeys</td>
-                  <td>
-                    From the <strong>Advanced</strong> tab, list registered
-                    WebAuthn passkeys (name, added and last-used times),
-                    <strong>Add passkey</strong> (the whole registration runs
-                    server-side, one per account), <strong>Verify</strong> that
-                    Telegram still accepts it, and remove them. Accounts with a
-                    passkey get <strong>Log in with passkey</strong> in the auth
-                    dialog: it signs in and then asks only for the 2FA password.
-                    (Experimental)
                   </td>
                 </tr>
                 <tr>
@@ -374,8 +281,7 @@
                     Setting <code>BULK_ACCOUNT_MANAGEMENT=1</code> also enables
                     <strong>Bulk Add</strong> (one <code>phone----apiUrl</code>
                     per line, auto-creating and authenticating each account by
-                    reading the code/2FA from its API page) and
-                    <strong>Bulk Clean</strong>.
+                    reading the code/2FA from its API page).
                   </td>
                 </tr>
                 <tr>
@@ -633,13 +539,12 @@
               class="card-section-title"
               style="margin-top: 16px; font-size: 11px"
             >
-              清除缓存 / 清理账号
+              清除缓存
             </div>
             <p class="help-para">
-              消息视图右上角新增两个按钮：<strong>清除缓存</strong>清空该账号在 Bemby
+              消息视图右上角的<strong>清除缓存</strong>按钮会清空该账号在 Bemby
               本地的缓存数据并重新从 Telegram 拉取，用于排查显示异常，不影响 Telegram
-              上的实际数据；<strong>清理账号</strong>会退出所选账号的所有群组与频道、删除所有私聊记录、移除所有联系人及自定义文件夹（自动保留"收藏夹"、Telegram 官方通知和
-              SpamBot）。此操作<strong>不可撤销</strong>，需在确认框中核对账号信息并勾选风险提示后才能执行，完成后会显示成功/失败的处理数量。
+              上的实际数据。
             </p>
           </template>
           <template v-else>
@@ -906,21 +811,13 @@
               class="card-section-title"
               style="margin-top: 16px; font-size: 11px"
             >
-              Clear cache / Clean account
+              Clear cache
             </div>
             <p class="help-para">
-              Two buttons in the top-right of the Messenger view:
-              <strong>Clear cache</strong> wipes Bemby's local cache for the
-              account and refetches everything from Telegram — useful when
-              something looks stale or wrong, and has no effect on your actual
-              Telegram data. <strong>Clean account</strong> leaves every group
-              and channel, deletes every private chat history, and removes all
-              contacts and custom folders for the selected account (Saved
-              Messages, the official Telegram service chat, and SpamBot are
-              always kept). This is <strong>irreversible</strong> — the
-              confirmation dialog requires checking the account details and
-              ticking a risk acknowledgement before it runs, and reports how
-              many items succeeded or failed afterwards.
+              The <strong>Clear cache</strong> button in the top-right of the
+              Messenger view wipes Bemby's local cache for the account and
+              refetches everything from Telegram — useful when something looks
+              stale or wrong, and has no effect on your actual Telegram data.
             </p>
           </template>
         </div>
@@ -1038,7 +935,7 @@
                 <tr>
                   <td>用户代理</td>
                   <td>
-                    从预设列表中选择（SenPlayer、Yamby、Hills、Lenna、VidHub），或选"自定义"手动填写。留空使用设置中配置的默认预设。
+                    从预设列表中选择（SenPlayer、Yamby、Hills、Hills (Windows)、AI Player (Windows)、Lenna、VidHub），或选"自定义"手动填写。留空使用设置中配置的默认预设。
                   </td>
                 </tr>
                 <tr>
@@ -2297,8 +2194,8 @@
               <strong>AI · Xms</strong> 标识，表示 AI 选择所用时长。
             </p>
             <p class="help-note">
-              对于状态为<strong>运行中</strong>的任务，详情面板每秒自动刷新，可实时查看步骤进展。
-              可点击消息列的<strong>停止</strong>按钮随时中止正在运行的任务。若任务因升级或重启而卡在<strong>运行中</strong>（对应进程已不存在），点击停止会将其强制标记为失败以便清理；重启后残留的运行中记录也会自动标记为失败。
+              对于状态为<strong>运行中</strong>的任务，列表每 5 秒自动刷新、展开后的详情面板每秒刷新。
+              可点击消息列的<strong>停止</strong>按钮随时中止任务；若任务卡在网络请求中未能在数秒内退出，后端会自动强制回收运行名额并标记为 <code>Force stopped</code>，重启后残留的运行中记录也会自动清理。
             </p>
             <p class="help-para" style="margin-top: 10px">
               <strong>Emby 观看任务详情</strong>
@@ -2323,12 +2220,11 @@
               class="card-section-title"
               style="margin-top: 16px; font-size: 11px"
             >
-              归档日志
+              移除与彻底删除日志
             </div>
             <p class="help-para">
-              点击非运行中日志行右侧的归档图标，可将该记录软隐藏（不删除数据）。
-              归档记录默认不显示；开启列表顶部的<strong>显示已移除</strong>开关可查看所有归档记录。
-              点击还原图标可取消归档。
+              点击非运行中日志行右侧的归档图标，可将该记录软隐藏（移入已移除列表）。
+              勾选工具栏中的<strong>已移除</strong>开关后，可查看所有已移除记录，支持单条<strong>取消移除</strong>、单条<strong>彻底删除</strong>或点击工具栏的<strong>清空已移除</strong>从数据库中永久删除。
             </p>
 
             <div
@@ -2457,13 +2353,14 @@
               class="card-section-title"
               style="margin-top: 16px; font-size: 11px"
             >
-              Archiving logs
+              Retiring and permanently deleting logs
             </div>
             <p class="help-para">
-              Click the archive icon on any non-running log row to soft-hide it
-              without deleting the data. Archived records are hidden by default;
-              toggle <strong>Show Retired</strong> at the top of the list to
-              include them. Click the restore icon to un-archive.
+              Click the archive icon on any non-running log row to soft-hide it.
+              Toggle <strong>Retired</strong> in the toolbar to view retired
+              entries, where you can restore individual rows, permanently delete
+              a retired entry, or click <strong>Clear retired</strong> to remove
+              all non-running retired logs from the database.
             </p>
 
             <div

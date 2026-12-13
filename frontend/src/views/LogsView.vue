@@ -92,6 +92,15 @@
       <button v-if="hasActiveFilters" class="btn btn-ghost btn-sm" @click="resetFilters">
         <i class="fa-solid fa-filter-circle-xmark"></i> {{ t("logs.resetFilters") }}
       </button>
+      <button
+        v-if="showRetired && hasRetiredLogs"
+        class="btn btn-ghost btn-sm"
+        style="color: #dc2626"
+        :disabled="clearingRetired"
+        @click="clearRetiredLogs"
+      >
+        <i class="fa-regular fa-trash-can"></i> {{ t("logs.clearRetired") }}
+      </button>
       <button class="btn btn-ghost btn-sm" style="margin-left: auto" @click="load()">
         <i class="fa-solid fa-rotate"></i> {{ t("common.refresh") }}
       </button>
@@ -215,6 +224,16 @@
                       @click.stop="toggleRetire(l)"
                     >
                       <i :class="l.retired ? 'fa-solid fa-rotate-left' : 'fa-solid fa-box-archive'"></i>
+                    </button>
+                    <button
+                      v-if="l.status !== 'running' && l.retired"
+                      class="btn btn-sm btn-ghost btn-icon"
+                      style="flex-shrink: 0; color: #dc2626"
+                      :title="t('logs.deletePermanent')"
+                      :disabled="deleting.has(l.id)"
+                      @click.stop="deleteLogPermanently(l)"
+                    >
+                      <i class="fa-regular fa-trash-can"></i>
                     </button>
                   </div>
                 </td>
@@ -1257,7 +1276,10 @@ const expandedDetail = ref<CheckinAttemptLog[] | EmbywatchLog[] | { steps: Custo
 const detailLoading = ref(false);
 const stopping = ref(new Set<number>());
 const rerunning = ref(new Set<number>());
-let pollTimer: ReturnType<typeof setTimeout> | null = null;
+const deleting = ref(new Set<number>());
+const clearingRetired = ref(false);
+const hasRetiredLogs = computed(() => logs.value.some((l) => l.retired));
+const stopPollTimers = new Map<number, ReturnType<typeof setTimeout>>();
 let detailPollTimer: ReturnType<typeof setTimeout> | null = null;
 
 // ── AI debug panel ────────────────────────────────────────────────────────────
@@ -1480,17 +1502,71 @@ async function toggleRetire(log: Log) {
   // if we're not showing retired, remove the row immediately when it gets retired
   if (!showRetired.value && result.retired) {
     logs.value = logs.value.filter(l => l.id !== log.id);
+    if (expandedId.value === log.id) expandedId.value = null;
   } else {
     log.retired = result.retired;
+  }
+  void load(true);
+}
+
+async function deleteLogPermanently(log: Log) {
+  if (!log.retired || log.status === "running") return;
+  if (!confirm(t("logs.confirmDeletePermanent"))) return;
+  deleting.value.add(log.id);
+  deleting.value = new Set(deleting.value);
+  try {
+    await logsApi.remove(log.id);
+    if (expandedId.value === log.id) {
+      expandedId.value = null;
+      clearDetailPoll();
+    }
+    await load(true);
+  } finally {
+    deleting.value.delete(log.id);
+    deleting.value = new Set(deleting.value);
+  }
+}
+
+async function clearRetiredLogs() {
+  if (!confirm(t("logs.confirmClearRetired"))) return;
+  clearingRetired.value = true;
+  try {
+    await logsApi.clearRetired();
+    expandedId.value = null;
+    clearDetailPoll();
+    await load(true);
+  } finally {
+    clearingRetired.value = false;
+  }
+}
+
+function clearStopPoll(logId: number) {
+  const timer = stopPollTimers.get(logId);
+  if (timer) {
+    clearTimeout(timer);
+    stopPollTimers.delete(logId);
   }
 }
 
 async function stopJob(log: Log) {
   stopping.value.add(log.id);
   stopping.value = new Set(stopping.value);
+  clearStopPoll(log.id);
+  const finishStop = (refresh = true) => {
+    clearStopPoll(log.id);
+    stopping.value.delete(log.id);
+    stopping.value = new Set(stopping.value);
+    if (refresh) void load(true);
+  };
   try {
-    await logsApi.cancel(log.id);
+    const res = await logsApi.cancel(log.id);
+    if (res.status && res.status !== "running") {
+      finishStop(true);
+      return;
+    }
+    let attempts = 0;
     const poll = async () => {
+      attempts++;
       try {
         const updated = await logsApi.getOne(log.id);
         const entry = logs.value.find((l) => l.id === log.id);
@@ -1498,21 +1574,26 @@ async function stopJob(log: Log) {
           entry.status = updated.status;
           entry.message = updated.message;
         }
-        if (updated.status === "running") {
-          pollTimer = setTimeout(poll, 1500);
-        } else {
-          stopping.value.delete(log.id);
-          stopping.value = new Set(stopping.value);
+        if (updated.status !== "running") {
+          finishStop(true);
+          return;
         }
+        // If still running after ~6s, escalate to an explicit force-stop.
+        if (attempts === 6) {
+          await logsApi.cancel(log.id, { force: true });
+        }
+        if (attempts >= 10) {
+          finishStop(true);
+          return;
+        }
+        stopPollTimers.set(log.id, setTimeout(poll, 1000));
       } catch {
-        stopping.value.delete(log.id);
-        stopping.value = new Set(stopping.value);
+        finishStop(true);
       }
     };
-    poll();
+    stopPollTimers.set(log.id, setTimeout(poll, 600));
   } catch {
-    stopping.value.delete(log.id);
-    stopping.value = new Set(stopping.value);
+    finishStop(true);
   }
 }
 
@@ -1589,7 +1670,8 @@ function statusBadge(s: Log["status"]) {
 }
 
 onUnmounted(() => {
-  if (pollTimer) clearTimeout(pollTimer);
+  for (const timer of stopPollTimers.values()) clearTimeout(timer);
+  stopPollTimers.clear();
   clearDetailPoll();
   clearListPoll();
 });
