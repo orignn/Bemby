@@ -1,0 +1,22 @@
+services:
+  bemby:
+    build: .
+    image: bemby-local:latest
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./data:/app/data
+    environment:
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}    # change this
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-changeme} # change this
+      # Secret used to sign login tokens. Required: set to a long random string,
+      # e.g. `openssl rand -hex 32`. Compose refuses to start if it is unset.
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET to a long random string, e.g. openssl rand -hex 32}
+      # Optional: set a timezone, e.g. TZ=Asia/Shanghai (defaults to UTC)
+      TZ: ${TZ:-UTC}
+      # Optional: set when behind nginx/Caddy/Traefik.
+      TRUST_PROXY: ${TRUST_PROXY:-0}
+      # Optional: outbound proxy for Telegram bot notifications only.
+      TELEGRAM_BOT_PROXY_URL: ${TELEGRAM_BOT_PROXY_URL:-}
+
